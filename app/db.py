@@ -1,0 +1,35 @@
+import os
+import sqlite3
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+DB_PATH = os.environ.get("EXPENSES_DB", str(PROJECT_DIR / "expenses.db"))
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS categories (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL UNIQUE,
+    description TEXT,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    with connect() as conn:
+        conn.executescript(SCHEMA)
+
+
+def get_db():
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()

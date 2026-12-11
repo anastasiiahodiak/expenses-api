@@ -1,16 +1,29 @@
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
 
+from app.db import init_db
+from app.routers import categories
 from app.version import APP_VERSION, GIT_COMMIT
 
 STARTED_AT = datetime.now(timezone.utc)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
 
 app = FastAPI(
     title="Expenses API",
     description="Трекер витрат з курсами валют НБУ. Курсова робота, Годяк Анастасія, КІСК-12.",
     version=APP_VERSION,
+    lifespan=lifespan,
 )
+
+app.include_router(categories.router)
 
 
 @app.get("/health", tags=["service"])

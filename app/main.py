@@ -1,0 +1,25 @@
+from datetime import datetime, timezone
+
+from fastapi import FastAPI
+
+from app.version import APP_VERSION, GIT_COMMIT
+
+STARTED_AT = datetime.now(timezone.utc)
+
+app = FastAPI(
+    title="Expenses API",
+    description="Трекер витрат з курсами валют НБУ. Курсова робота, Годяк Анастасія, КІСК-12.",
+    version=APP_VERSION,
+)
+
+
+@app.get("/health", tags=["service"])
+def health():
+    """Чи працює сервіс."""
+    return {"status": "ok", "started_at": STARTED_AT.isoformat(timespec="seconds")}
+
+
+@app.get("/version", tags=["service"])
+def version():
+    """Версія застосунку і git-хеш коміту."""
+    return {"version": APP_VERSION, "git_commit": GIT_COMMIT}

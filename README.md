@@ -16,9 +16,47 @@
 - SQLite
 - Nginx (reverse proxy, HTTPS — Let's Encrypt)
 
-## Статус
+## Можливості
 
-Проєкт у розробці. Готово: каркас застосунку, службові ендпоінти, база даних, CRUD категорій і витрат, автентифікація ключем API, курси НБУ і статистика, rate limit, логування запитів, вебінтерфейс.
+- 13 основних ендпоінтів: CRUD категорій і витрат, курси НБУ, статистика, журнал запитів
+- автентифікація ключем API (`X-API-Key`), ключі зберігаються у вигляді SHA-256 хешу
+- зовнішнє джерело даних — відкрите API НБУ, з кешем і обробкою недоступності
+- обмеження частоти запитів для кожного ключа (`429`)
+- логування всіх запитів
+- вебінтерфейс на основному домені
+
+## Як проходить запит
+
+```
+Браузер / curl
+   │  HTTPS (порт 443), сертифікат Let's Encrypt
+   ▼
+Nginx на сервері ── api.anastasiia-hodiak...  → proxy_pass http://127.0.0.1:8001
+   │                anastasiia-hodiak...      → статичні файли сайту з /var/www/html
+   ▼
+Uvicorn + FastAPI (служба systemd expenses.service)
+   │  логування → перевірка ключа → rate limit → ендпоінт
+   ▼
+SQLite (expenses.db)        API НБУ (bank.gov.ua) — для курсів валют
+```
+
+## Структура проєкту
+
+```
+app/
+  main.py          створення застосунку, підключення маршрутів, CORS, службові ендпоінти
+  version.py       версія застосунку і git-хеш коміту
+  db.py            SQLite: схема таблиць, з'єднання на кожен запит
+  schemas.py       моделі даних і перевірка вхідного JSON
+  auth.py          перевірка ключа API
+  ratelimit.py     обмеження частоти запитів
+  logging_mw.py    логування запитів
+  nbu.py           отримання курсів з API НБУ, кеш
+  routers/         ендпоінти: categories, expenses, rates, stats, logs
+web/               вебінтерфейс (HTML, CSS, JavaScript)
+deploy/            конфіги для сервера: служба systemd і сайт Nginx
+manage_keys.py     створення, перегляд і вимкнення ключів API
+```
 
 ## Запуск локально
 
@@ -61,21 +99,21 @@ curl -H "X-API-Key: <ключ>" https://api.anastasiia-hodiak.politechlinux.webu
 
 ## Основні ендпоінти (потрібен ключ)
 
-| Метод | Шлях | Що робить |
-|---|---|---|
-| GET | `/categories` | список категорій |
-| POST | `/categories` | створити категорію `{"name": "...", "description": "..."}` |
-| PUT | `/categories/{id}` | змінити категорію |
-| DELETE | `/categories/{id}` | видалити категорію (якщо в ній немає витрат) |
-| GET | `/expenses` | список витрат, фільтри `category_id`, `date_from`, `date_to` |
-| GET | `/expenses/{id}` | одна витрата |
-| POST | `/expenses` | додати витрату `{"amount": 250.5, "description": "...", "category_id": 1, "spent_on": "2026-12-11"}` |
-| PUT | `/expenses/{id}` | змінити витрату |
-| DELETE | `/expenses/{id}` | видалити витрату |
-| GET | `/rates?currencies=USD,EUR` | офіційні курси НБУ |
-| GET | `/stats/summary?currency=USD` | сума витрат за категоріями в обраній валюті, фільтри `date_from`, `date_to` |
-| GET | `/stats/monthly?currency=EUR` | витрати по місяцях в обраній валюті |
-| GET | `/logs?limit=20` | останні запити, зроблені поточним ключем |
+| # | Метод | Шлях | Що робить |
+|---|---|---|---|
+| 1 | GET | `/categories` | список категорій |
+| 2 | POST | `/categories` | створити категорію `{"name": "...", "description": "..."}` |
+| 3 | PUT | `/categories/{id}` | змінити категорію |
+| 4 | DELETE | `/categories/{id}` | видалити категорію (якщо в ній немає витрат) |
+| 5 | GET | `/expenses` | список витрат, фільтри `category_id`, `date_from`, `date_to` |
+| 6 | GET | `/expenses/{id}` | одна витрата |
+| 7 | POST | `/expenses` | додати витрату `{"amount": 250.5, "description": "...", "category_id": 1, "spent_on": "2026-12-11"}` |
+| 8 | PUT | `/expenses/{id}` | змінити витрату |
+| 9 | DELETE | `/expenses/{id}` | видалити витрату |
+| 10 | GET | `/rates?currencies=USD,EUR` | офіційні курси НБУ |
+| 11 | GET | `/stats/summary?currency=USD` | сума витрат за категоріями в обраній валюті, фільтри `date_from`, `date_to` |
+| 12 | GET | `/stats/monthly?currency=EUR` | витрати по місяцях в обраній валюті |
+| 13 | GET | `/logs?limit=20` | останні запити, зроблені поточним ключем |
 
 ## Обмеження частоти запитів
 
@@ -112,3 +150,36 @@ python -m http.server 8080 --directory web
 ```
 
 і відкрити http://localhost:8080
+
+## Коди відповідей
+
+| Код | Коли |
+|---|---|
+| `200` / `201` / `204` | успішно (дані / створено / видалено) |
+| `401` | немає ключа або ключ неправильний |
+| `404` | запис не знайдено |
+| `409` | конфлікт: категорія з такою назвою вже є або в категорії є витрати |
+| `422` | неправильні дані (порожня назва, сума ≤ 0, невідома валюта) |
+| `429` | перевищено ліміт запитів |
+| `503` | API НБУ недоступне і збережених курсів немає |
+
+## Розгортання на сервері (Ubuntu)
+
+```
+sudo apt install -y git python3-venv
+git clone https://github.com/anastasiiahodiak/expenses-api.git
+cd expenses-api
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python manage_keys.py create "Ім'я"
+
+sudo cp deploy/expenses.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now expenses
+
+sudo cp deploy/nginx-api.conf /etc/nginx/sites-available/api.anastasiia-hodiak.politechlinux.webuniverseua.com.conf
+sudo nginx -t && sudo systemctl reload nginx
+sudo cp web/* /var/www/html/
+```
+
+Оновлення: `git pull && sudo systemctl restart expenses`.

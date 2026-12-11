@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI
 
 from app.auth import require_api_key
 from app.db import init_db
-from app.routers import categories, expenses
+from app.routers import categories, expenses, rates, stats
 from app.version import APP_VERSION, GIT_COMMIT
 
 STARTED_AT = datetime.now(timezone.utc)
@@ -24,8 +24,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(categories.router, dependencies=[Depends(require_api_key)])
-app.include_router(expenses.router, dependencies=[Depends(require_api_key)])
+for router in (categories.router, expenses.router, rates.router, stats.router):
+    app.include_router(router, dependencies=[Depends(require_api_key)])
 
 
 @app.get("/health", tags=["service"])

@@ -1,10 +1,11 @@
 import hashlib
 import secrets
 
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader
 
 from app.db import connect, get_db
+from app.ratelimit import check_rate_limit
 
 api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -20,7 +21,9 @@ def create_api_key(name: str) -> str:
     return key
 
 
-def require_api_key(key: str | None = Security(api_key_header), db=Depends(get_db)) -> dict:
+def require_api_key(
+    request: Request, key: str | None = Security(api_key_header), db=Depends(get_db)
+) -> dict:
     if not key:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing API key (X-API-Key header)")
     row = db.execute(
@@ -28,4 +31,6 @@ def require_api_key(key: str | None = Security(api_key_header), db=Depends(get_d
     ).fetchone()
     if row is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid API key")
+    request.state.api_key = dict(row)
+    check_rate_limit(row["id"])
     return dict(row)

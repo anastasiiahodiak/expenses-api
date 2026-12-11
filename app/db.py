@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS api_keys (
     is_active   INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS request_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    api_key_id  INTEGER,
+    key_name    TEXT,
+    method      TEXT    NOT NULL,
+    path        TEXT    NOT NULL,
+    status      INTEGER NOT NULL,
+    duration_ms REAL    NOT NULL,
+    client_ip   TEXT,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 

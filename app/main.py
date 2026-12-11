@@ -5,7 +5,8 @@ from fastapi import Depends, FastAPI
 
 from app.auth import require_api_key
 from app.db import init_db
-from app.routers import categories, expenses, rates, stats
+from app.logging_mw import log_requests
+from app.routers import categories, expenses, logs, rates, stats
 from app.version import APP_VERSION, GIT_COMMIT
 
 STARTED_AT = datetime.now(timezone.utc)
@@ -24,7 +25,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for router in (categories.router, expenses.router, rates.router, stats.router):
+app.middleware("http")(log_requests)
+
+for router in (categories.router, expenses.router, rates.router, stats.router, logs.router):
     app.include_router(router, dependencies=[Depends(require_api_key)])
 
 

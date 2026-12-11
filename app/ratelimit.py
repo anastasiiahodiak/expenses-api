@@ -5,7 +5,7 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, status
 
-RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "30"))
+RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "60"))
 WINDOW = 60
 
 _requests: dict[int, deque] = defaultdict(deque)

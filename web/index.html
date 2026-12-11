@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трекер витрат — Годяк Анастасія</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Трекер витрат</h1>
+    <p class="muted">Годяк Анастасія, КІСК-12 · курси валют НБУ</p>
+  </div>
+  <div id="version" class="muted"></div>
+</header>
+
+<section id="login" class="card">
+  <h2>Ключ API</h2>
+  <form id="key-form" class="row">
+    <input id="key-input" type="password" placeholder="Вставте ключ X-API-Key" required>
+    <button>Увійти</button>
+  </form>
+  <p id="key-error" class="error"></p>
+</section>
+
+<main id="app" hidden>
+  <div class="toolbar">
+    <span id="key-name" class="muted"></span>
+    <button id="logout" class="secondary">Вийти</button>
+  </div>
+  <p id="error" class="error"></p>
+
+  <section class="card">
+    <h2>Курси НБУ <span id="rates-date" class="muted"></span></h2>
+    <div id="rates" class="rates"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Нова витрата</h2>
+      <form id="expense-form">
+        <input id="exp-id" type="hidden">
+        <label>Сума, грн <input id="exp-amount" type="number" step="0.01" min="0.01" required></label>
+        <label>Категорія <select id="exp-category" required></select></label>
+        <label>Дата <input id="exp-date" type="date" required></label>
+        <label>Опис <input id="exp-desc" maxlength="200"></label>
+        <div class="row">
+          <button id="exp-submit">Додати</button>
+          <button type="button" id="exp-cancel" class="secondary" hidden>Скасувати</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Категорії</h2>
+      <form id="category-form" class="row">
+        <input id="cat-name" placeholder="Нова категорія" maxlength="50" required>
+        <button>Додати</button>
+      </form>
+      <ul id="categories" class="list"></ul>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Витрати</h2>
+    <div class="row filters">
+      <select id="f-category"><option value="">Усі категорії</option></select>
+      <input id="f-from" type="date" title="Від">
+      <input id="f-to" type="date" title="До">
+      <button id="f-reset" class="secondary">Скинути</button>
+    </div>
+    <table>
+      <thead><tr><th>Дата</th><th>Категорія</th><th>Опис</th><th class="num">Сума, грн</th><th></th></tr></thead>
+      <tbody id="expenses"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Статистика
+      <select id="s-currency">
+        <option>UAH</option><option>USD</option><option>EUR</option><option>PLN</option>
+      </select>
+    </h2>
+    <div class="grid">
+      <div>
+        <h3>За категоріями</h3>
+        <table>
+          <thead><tr><th>Категорія</th><th class="num">К-сть</th><th class="num">Сума</th></tr></thead>
+          <tbody id="summary"></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>По місяцях</h3>
+        <table>
+          <thead><tr><th>Місяць</th><th class="num">К-сть</th><th class="num">Сума</th></tr></thead>
+          <tbody id="monthly"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

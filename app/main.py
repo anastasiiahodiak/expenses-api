@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from app.auth import require_api_key
 from app.db import init_db
 from app.routers import categories, expenses
 from app.version import APP_VERSION, GIT_COMMIT
@@ -23,8 +24,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(categories.router)
-app.include_router(expenses.router)
+app.include_router(categories.router, dependencies=[Depends(require_api_key)])
+app.include_router(expenses.router, dependencies=[Depends(require_api_key)])
 
 
 @app.get("/health", tags=["service"])

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 
 from app.db import init_db
-from app.routers import categories
+from app.routers import categories, expenses
 from app.version import APP_VERSION, GIT_COMMIT
 
 STARTED_AT = datetime.now(timezone.utc)
@@ -24,6 +24,7 @@ app = FastAPI(
 )
 
 app.include_router(categories.router)
+app.include_router(expenses.router)
 
 
 @app.get("/health", tags=["service"])

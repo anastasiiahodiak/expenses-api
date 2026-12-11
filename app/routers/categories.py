@@ -53,7 +53,10 @@ def update_category(category_id: int, data: CategoryIn, db: sqlite3.Connection =
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_category(category_id: int, db: sqlite3.Connection = Depends(get_db)):
-    """Видалити категорію."""
+    """Видалити категорію. Не можна видалити категорію, в якій є витрати."""
     get_or_404(db, category_id)
-    db.execute("DELETE FROM categories WHERE id = ?", (category_id,))
-    db.commit()
+    try:
+        db.execute("DELETE FROM categories WHERE id = ?", (category_id,))
+        db.commit()
+    except sqlite3.IntegrityError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Category has expenses, delete them first")

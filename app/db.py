@@ -12,6 +12,15 @@ CREATE TABLE IF NOT EXISTS categories (
     description TEXT,
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    amount      REAL    NOT NULL CHECK (amount > 0),
+    description TEXT,
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    spent_on    TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 

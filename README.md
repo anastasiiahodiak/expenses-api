@@ -18,7 +18,7 @@
 
 ## Статус
 
-Проєкт у розробці. Готово: каркас застосунку, службові ендпоінти, база даних, CRUD категорій.
+Проєкт у розробці. Готово: каркас застосунку, службові ендпоінти, база даних, CRUD категорій і витрат.
 
 ## Запуск локально
 
@@ -46,4 +46,9 @@ uvicorn app.main:app --reload
 | GET | `/categories` | список категорій |
 | POST | `/categories` | створити категорію `{"name": "...", "description": "..."}` |
 | PUT | `/categories/{id}` | змінити категорію |
-| DELETE | `/categories/{id}` | видалити категорію |
+| DELETE | `/categories/{id}` | видалити категорію (якщо в ній немає витрат) |
+| GET | `/expenses` | список витрат, фільтри `category_id`, `date_from`, `date_to` |
+| GET | `/expenses/{id}` | одна витрата |
+| POST | `/expenses` | додати витрату `{"amount": 250.5, "description": "...", "category_id": 1, "spent_on": "2026-12-11"}` |
+| PUT | `/expenses/{id}` | змінити витрату |
+| DELETE | `/expenses/{id}` | видалити витрату |
